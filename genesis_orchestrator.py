@@ -25,11 +25,16 @@ class GenesisOrchestrator:
         # 2. Shadow reflection
         shadow_echo = self.shadow.apply(context)
 
-        # 3. Base decision
+        # 3. Base decision — threaded from the real option-scoring engine.
+        #    Previously hardcoded {"choice": "Act", "confidence": 0.6}, which
+        #    discarded core.decision_engine's result entirely (F3 fix). Now the
+        #    orchestrator's final decision is actually governed by the engine.
         base_decision = {
-            "choice": "Act",
-            "confidence": 0.6,
-            "reason": core_output["shadow_check"]
+            "choice": core_output["decision"],
+            "confidence": core_output["confidence"],
+            "reason": core_output["reasoning"],
+            "act": core_output["act"],
+            "risk": core_output["risk"],
         }
 
         # 4. Multi-self evaluation

@@ -5,6 +5,7 @@ from typing import Dict, Any
 from core.decision_engine import DecisionEngine, Option
 from core.decision_memory import DecisionMemory
 from core.risk_model import RiskModel
+from first_principle_codex import FirstPrincipleCodex
 
 from agents.analyst_llm import AnalystLLM
 from agents.atlas_agent import AtlasAgent
@@ -87,6 +88,7 @@ class GenesisMind:
         self.option_gen = OptionGenerator()
         self.decision_engine = DecisionEngine(risk_tolerance=0.6)
         self.conflict_engine = ConflictEngine()
+        self.codex = FirstPrincipleCodex()
 
     def run(self, task: str) -> Dict[str, Any]:
 
@@ -110,6 +112,28 @@ class GenesisMind:
         # 5. DECISION
         decision = self.decision_engine.evaluate(options)
 
+        # 5b. FIRST-PRINCIPLES FRAMING (FPCOS)
+        #     Previously first_principle_codex.py was orphaned — imported by no
+        #     runtime (F2). It is now wired in as a structural lens: it frames the
+        #     problem (Four Problem Truths) and surfaces the highest system-leverage
+        #     path. It deliberately does NOT fabricate reward/risk numbers for the
+        #     decision engine; the quantified decision and the first-principles path
+        #     are two complementary views, not one overriding the other.
+        self.codex.define_problem_truths(task)
+        fp_options = self.codex.generate_options(phenomenon=task)
+        fp_best = self.codex.select_best_option(fp_options) if fp_options else None
+        pt = self.codex.problem_truths
+        first_principles = {
+            "problem_truths": {
+                "problem": pt.problem,
+                "cause": pt.cause,
+                "resolution": pt.resolution,
+                "paths": pt.paths,
+            },
+            "leverage_path": fp_best.description if fp_best else None,
+            "system_leverage": fp_best.system_leverage if fp_best else None,
+        }
+
         # 6. OUTPUT
         return {
             "problem": task,
@@ -120,6 +144,7 @@ class GenesisMind:
             "risk": decision.risk,
             "act": decision.act,
             "scores": decision.scores,
+            "first_principles": first_principles,
         }
 
     def process(self, context: str) -> Dict[str, Any]:

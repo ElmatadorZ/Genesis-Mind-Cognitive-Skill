@@ -109,6 +109,28 @@ def test_orchestrator_runs_all_identities():
     assert out["shadow"]
 
 
+def test_orchestrator_threads_the_real_decision_not_hardcoded_act():
+    # F3: the orchestrator must carry core.decision_engine's actual choice, not
+    # the old hardcoded {"choice": "Act", "confidence": 0.6}.
+    from genesis_orchestrator import GenesisOrchestrator
+    out = GenesisOrchestrator().run("Expand to a new market?")
+    real_choice = out["core"]["decision"]
+    assert real_choice in {"Aggressive Expansion", "Controlled Growth", "Hold Position"}
+    assert out["final_decision"]["choice"] == real_choice
+    assert out["final_decision"]["choice"] != "Act"
+
+
+def test_first_principle_codex_is_wired_into_the_runtime():
+    # F2: first_principle_codex was orphaned (imported by no runtime). The core
+    # pipeline must now actually invoke it and surface its framing.
+    from genesis_core import GenesisMind
+    out = GenesisMind().run("Should I expand globally now?")
+    fp = out["first_principles"]
+    assert fp["problem_truths"]["problem"] == "Should I expand globally now?"
+    assert fp["problem_truths"]["paths"], "FPCOS must produce candidate paths"
+    assert fp["leverage_path"], "FPCOS must select a highest-leverage path"
+
+
 @pytest.mark.parametrize("script", ["main.py", "run.py", "run_genesis.py", "agent.py"])
 def test_entry_points_exit_cleanly(script):
     r = subprocess.run([sys.executable, script], cwd=ROOT, input="Should I expand?\n",
