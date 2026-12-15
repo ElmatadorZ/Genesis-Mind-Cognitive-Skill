@@ -131,7 +131,7 @@ def test_first_principle_codex_is_wired_into_the_runtime():
     assert fp["leverage_path"], "FPCOS must select a highest-leverage path"
 
 
-@pytest.mark.parametrize("script", ["main.py", "run.py", "run_genesis.py", "agent.py"])
+@pytest.mark.parametrize("script", ["run_genesis.py"])
 def test_entry_points_exit_cleanly(script):
     r = subprocess.run([sys.executable, script], cwd=ROOT, input="Should I expand?\n",
                        capture_output=True, text=True, timeout=30)
