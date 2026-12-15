@@ -5,6 +5,7 @@ from typing import Dict, Any
 from core.decision_engine import DecisionEngine, Option
 from core.decision_memory import DecisionMemory
 from core.risk_model import RiskModel
+from core.regime_gate import classify as classify_regime, govern as govern_decision
 from first_principle_codex import FirstPrincipleCodex
 
 from agents.analyst_llm import AnalystLLM
@@ -112,6 +113,17 @@ class GenesisMind:
         # 5. DECISION
         decision = self.decision_engine.evaluate(options)
 
+        # 5a. REGIME GATE (meta-layer)
+        #     The decision engine scores options as if its probabilities were
+        #     trustworthy. They are only trustworthy where the outcome is
+        #     observable soon. The gate classifies the question's predictability
+        #     regime and governs the decision accordingly: it can only LOWER the
+        #     confidence and REVOKE 'act', never raise either. In SPARSE/OPAQUE
+        #     questions the forecast is not trusted and the gate attaches the
+        #     contract (invalidation trigger / reversible probe).
+        regime = classify_regime(task)
+        gated_conf, gated_act, regime_notes = govern_decision(decision, regime)
+
         # 5b. FIRST-PRINCIPLES FRAMING (FPCOS)
         #     Previously first_principle_codex.py was orphaned — imported by no
         #     runtime (F2). It is now wired in as a structural lens: it frames the
@@ -134,16 +146,25 @@ class GenesisMind:
             "system_leverage": fp_best.system_leverage if fp_best else None,
         }
 
-        # 6. OUTPUT
+        # 6. OUTPUT — confidence and act are the GATED values (never above the
+        #    engine's own); the raw engine confidence is kept for transparency.
         return {
             "problem": task,
             "decision": decision.chosen,
-            "confidence": round(decision.confidence, 2),
+            "confidence": round(gated_conf, 2),
+            "engine_confidence": round(decision.confidence, 2),
             "debate": conflict,
-            "reasoning": decision.reasoning,
+            "reasoning": decision.reasoning + " " + regime_notes,
             "risk": decision.risk,
-            "act": decision.act,
+            "act": gated_act,
             "scores": decision.scores,
+            "regime": {
+                "regime": regime.regime,
+                "tts_band": regime.tts_band,
+                "verifiable": regime.verifiable,
+                "require_invalidation": regime.contract.require_invalidation,
+                "decompose_hint": regime.contract.decompose_hint,
+            },
             "first_principles": first_principles,
         }
 
