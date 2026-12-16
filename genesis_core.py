@@ -164,6 +164,10 @@ class GenesisMind:
                 "verifiable": regime.verifiable,
                 "require_invalidation": regime.contract.require_invalidation,
                 "decompose_hint": regime.contract.decompose_hint,
+                # exposed so any outer layer (orchestrator, another skill) can
+                # re-apply the same ceiling and never let bias exceed it.
+                "confidence_cap": regime.contract.confidence_cap,
+                "allow_point_prediction": regime.contract.allow_point_prediction,
             },
             "first_principles": first_principles,
         }

@@ -85,3 +85,14 @@ def test_genesis_core_gates_an_opaque_question():
     assert out["confidence"] <= 0.60                        # capped
     assert out["confidence"] <= out["engine_confidence"]    # gate only lowered
     assert out["regime"]["require_invalidation"] is True
+
+
+def test_orchestrator_outer_gate_holds_the_ceiling():
+    # multi_self applies an identity bias (Skynet x1.1) that would push the
+    # gated 0.60 back up to 0.66. The outer gate in the orchestrator must
+    # re-apply the ceiling so no layer's bias exceeds the regime cap.
+    from genesis_orchestrator import GenesisOrchestrator
+    out = GenesisOrchestrator().run("Should we expand globally over the next 10 years?")
+    assert out["regime"]["regime"] == OPAQUE
+    assert out["final_decision"]["confidence"] <= 0.60
+    assert out["final_decision"]["act"] is False

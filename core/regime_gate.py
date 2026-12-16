@@ -115,6 +115,20 @@ def classify(question: str) -> RegimeAssessment:
     )
 
 
+def enforce(confidence, act, *, confidence_cap, allow_point_prediction):
+    """The single monotone gate operation, shared by every layer.
+
+    Caps confidence at the regime ceiling and gates the act flag. It can only
+    LOWER confidence and REVOKE act — never raise either. Any runtime or skill
+    that produces a (confidence, act) pair runs it through this so no downstream
+    bias (e.g. an identity multiplier in the orchestrator) can exceed the regime
+    ceiling the gate already set.
+    """
+    capped = round(min(float(confidence), float(confidence_cap)), 3)
+    gated = bool(act) and bool(allow_point_prediction)
+    return capped, gated
+
+
 def govern(decision, assessment: RegimeAssessment):
     """Enforce the regime contract on a decision from the option-scoring engine.
 
@@ -124,8 +138,11 @@ def govern(decision, assessment: RegimeAssessment):
     the contract's requirements are attached.
     """
     c = assessment.contract
-    confidence = round(min(float(decision.confidence), c.confidence_cap), 3)
-    act = bool(decision.act) and c.allow_point_prediction
+    confidence, act = enforce(
+        decision.confidence, decision.act,
+        confidence_cap=c.confidence_cap,
+        allow_point_prediction=c.allow_point_prediction,
+    )
 
     notes = [f"Regime: {assessment.regime} (TTS {assessment.tts_band}). {assessment.rationale}."]
     if not c.allow_point_prediction:
