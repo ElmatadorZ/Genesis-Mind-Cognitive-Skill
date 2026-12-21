@@ -7,6 +7,7 @@ from multi_self import MultiSelfSystem
 from decision_engine import DecisionEngine
 from shadow_wrapper import ShadowWrapper
 from shadow_genesis import ShadowGenesis
+from core.regime_gate import enforce as regime_enforce
 
 
 class GenesisOrchestrator:
@@ -43,10 +44,24 @@ class GenesisOrchestrator:
         # 5. Final decision
         final = self.decision_engine.choose(evaluated)
 
+        # 5a. OUTER REGIME GATE — multi_self applies an identity bias that
+        #     multiplies confidence (e.g. Skynet x1.1), which can push the value
+        #     back above the ceiling the gate set inside the core. Re-apply the
+        #     SAME gate here so the regime ceiling holds end-to-end: no bias in
+        #     any layer may exceed it. This is why the orchestrator, not the core,
+        #     is the single gate every run passes through.
+        rg = core_output["regime"]
+        final["confidence"], final["act"] = regime_enforce(
+            final.get("confidence", 0.0), final.get("act", False),
+            confidence_cap=rg["confidence_cap"],
+            allow_point_prediction=rg["allow_point_prediction"],
+        )
+
         return {
             "context": context,
             "core": core_output,
             "shadow": shadow_echo,
             "multi_self": evaluated,
-            "final_decision": final
+            "final_decision": final,
+            "regime": rg,
         }

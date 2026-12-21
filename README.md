@@ -204,12 +204,7 @@ genesis-mind-strategic-intelligence/
 ├── core/                       ← Core reasoning engines
 │   ├── decision_engine.py      ← Option scoring: reward · risk · probability · reversibility
 │   ├── decision_memory.py      ← re-export of /decision_memory.py
-│   ├── risk_model.py           ← re-export of /risk_model.py
-│   ├── first_principle.py
-│   ├── system_thinking.py
-│   ├── shadow_engine.py
-│   ├── cosmic_engine.py
-│   └── compound_engine.py
+│   └── risk_model.py           ← re-export of /risk_model.py
 │
 ├── agents/                     ← Specialist agent layer
 │   ├── analyst.py
@@ -219,9 +214,7 @@ genesis-mind-strategic-intelligence/
 │   ├── executor.py
 │   └── shadow_agent.py
 │
-├── main.py                     ← one-shot demo:  python main.py
-├── run_genesis.py              ← interactive orchestrator:  python run_genesis.py
-├── run.py                      ← interactive genesis_full:  python run.py
+├── run_genesis.py              ← the single runtime CLI:  python run_genesis.py
 ├── genesis_core.py             ← Core orchestration
 ├── genesis_core_vx.py          ← VX consciousness-layer variant
 ├── genesis_orchestrator.py     ← Multi-agent coordination (core + multi-self + shadow)
@@ -231,7 +224,7 @@ genesis-mind-strategic-intelligence/
 │
 ├── .claude-plugin/              ← Claude Code marketplace + plugin manifests
 ├── skills/genesis-mind-strategic-intelligence/SKILL.md  ← plugin copy of SKILL.md (kept identical by CI)
-├── tests/                      ← 46 tests: engines, runtime end-to-end, skill contract, plugin package
+├── tests/                      ← 45 tests: engines, runtime end-to-end, skill contract, plugin package
 ├── evals/2026-11-06/           ← prompts, rubric, every answer and every grade behind the results below
 ├── tools/validate_skill.py     ← installability + integrity checker (run in CI)
 └── .github/workflows/          ← CI: compile · skill integrity · tests · plugin · hygiene
@@ -356,8 +349,8 @@ and this table says which is which so nothing here is mistaken for more than it 
 | `first_principle_codex.py` | Real logic, tested (epistemic filter, frame heuristics, selection rule) |
 | `core/decision_engine.py` | Real logic, tested (≥2 options, risk tolerance, reversibility, bounded confidence) |
 | `risk_model.py`, `decision_memory.py`, `decision_engine.py` | Real, small, tested |
-| `genesis_core`, `genesis_core_vx`, `genesis_orchestrator`, `main`, `run`, `run_genesis`, `agent` | Run end to end, tested; they wire the parts together |
-| `agents/*`, `core/first_principle.py` … `core/cosmic_engine.py`, `genesis_full.py` | **Scaffolds**: return fixed text, not analysis |
+| `genesis_core`, `genesis_core_vx`, `genesis_orchestrator`, `run_genesis` | Run end to end, tested; they wire the parts together. `run_genesis.py` is the single CLI |
+| `agents/*` | **Scaffolds**: return fixed text, not analysis. The unused `core/*` stubs, `genesis_full.py`, `agent.py`, `main.py`, `run.py` and `matador/` were removed in the runtime consolidation |
 | `llm/llm_client.py` | **Stub**: returns a simulated response; plug a real client in here |
 
 Option values in the demos (`OptionGenerator`) are illustrative constants, not estimates.
